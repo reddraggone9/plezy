@@ -593,7 +593,7 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
       await downloadProvider.queueDownload(metadata, client, versionConfig: versionConfig);
       if (mounted) showSuccessSnackBar(context, t.downloads.downloadQueued);
     } on CellularDownloadBlockedException {
-      if (mounted) showErrorSnackBar(context, t.settings.cellularDownloadBlocked);
+      if (mounted) showErrorSnackBar(context, VexMeteredNetwork.blockedMessage);
     }
   }
 

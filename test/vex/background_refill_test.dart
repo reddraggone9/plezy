@@ -9,6 +9,7 @@ import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/vex/background_refill.dart';
 
 import '../test_helpers/prefs.dart';
+import 'metered_network_mock.dart';
 
 class _Link extends ConnectivityPlatform {
   _Link(this.links);
@@ -64,20 +65,23 @@ void main() {
 
   for (final link in [ConnectivityResult.wifi, ConnectivityResult.ethernet, ConnectivityResult.mobile]) {
     for (final wifiOnly in [true, false]) {
-      test('background refill respects upstream Wi-Fi policy: $link, wifiOnly=$wifiOnly', () async {
-        ConnectivityPlatform.instance = _Link([link]);
-        final settings = await SettingsService.getInstance();
-        await settings.write(SettingsService.downloadOnWifiOnly, wifiOnly);
-        await settings.write(SettingsService.autoRemoveWatchedDownloads, true);
-        final downloads = _Downloads();
-        final servers = MultiServerManager();
-        addTearDown(downloads.dispose);
-        addTearDown(servers.dispose);
-        await VexBackgroundRefill.refill(downloads, servers, settings, activeGlobalKey: 'playing');
-        final blocked = wifiOnly && link == ConnectivityResult.mobile;
-        expect(downloads.calls, blocked ? isEmpty : ['profile', 'metadata', 'delete', 'sync', 'subtitles']);
-        if (!blocked) expect(downloads.protectedKey, 'playing');
-      });
+      for (final metered in [false, true]) {
+        test('background refill respects the metered-network setting: $link, metered=$metered, on=$wifiOnly', () async {
+          ConnectivityPlatform.instance = _Link([link]);
+          mockActiveNetworkMetered(metered);
+          final settings = await SettingsService.getInstance();
+          await settings.write(SettingsService.downloadOnWifiOnly, wifiOnly);
+          await settings.write(SettingsService.autoRemoveWatchedDownloads, true);
+          final downloads = _Downloads();
+          final servers = MultiServerManager();
+          addTearDown(downloads.dispose);
+          addTearDown(servers.dispose);
+          await VexBackgroundRefill.refill(downloads, servers, settings, activeGlobalKey: 'playing');
+          final blocked = wifiOnly && (link == ConnectivityResult.mobile || metered);
+          expect(downloads.calls, blocked ? isEmpty : ['profile', 'metadata', 'delete', 'sync', 'subtitles']);
+          if (!blocked) expect(downloads.protectedKey, 'playing');
+        });
+      }
     }
   }
 
@@ -91,7 +95,7 @@ void main() {
     addTearDown(servers.dispose);
     final first = VexBackgroundRefill.refill(downloads, servers, settings);
     final second = VexBackgroundRefill.refill(downloads, servers, settings);
-    await Future<void>.delayed(Duration.zero);
+    await pumpEventQueue();
     expect(downloads.calls, ['profile']);
     downloads.gate!.complete();
     await Future.wait([first, second]);

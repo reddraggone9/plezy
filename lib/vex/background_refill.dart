@@ -71,9 +71,9 @@ abstract final class VexBackgroundRefill {
     SettingsService settings, {
     String? activeGlobalKey,
   }) async {
-    // Use exactly upstream's gate (Wi-Fi/Ethernet, not unmetered), before
-    // deleting anything as well as before queueing. The executor rechecks it
-    // and DownloadManagerService retains requiresWiFi on each native task.
+    // Upstream's gate (with the fork's metered check, "Don't download on
+    // metered networks"), before deleting anything as well as before queueing.
+    // The executor rechecks it and each native task keeps requiresWiFi.
     if (await DownloadManagerService.shouldBlockDownloadOnCellular()) return;
     await provider.ensureProfileInitialized();
     await provider.refreshMetadataFromCache();

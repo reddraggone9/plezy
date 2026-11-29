@@ -36,6 +36,7 @@ import '../utils/content_utils.dart';
 import '../utils/notification_permission.dart';
 import '../utils/watch_state_notifier.dart';
 import '../mixins/disposable_change_notifier_mixin.dart';
+import '../vex/metered_network.dart'; // Vex fork
 
 part 'download_metadata_store.dart';
 
@@ -2886,7 +2887,7 @@ class SyncRuleCleanupUnavailableException implements Exception {
 
 /// Exception thrown when download is blocked due to cellular-only setting
 class CellularDownloadBlockedException implements Exception {
-  String get message => t.settings.cellularDownloadBlocked;
+  String get message => VexMeteredNetwork.blockedMessage;
 
   @override
   String toString() => message;

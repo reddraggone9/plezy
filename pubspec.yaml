@@ -76,9 +76,9 @@ dependencies:
   # bypass.
   background_downloader:
     git:
-      # Vex fork: upstream's pin + foreground non-resumable (transcoded) downloads (vex/foreground).
+      # Vex fork: upstream's pin + foreground non-resumable (transcoded) downloads, Wi-Fi-only = unmetered (vex/foreground).
       url: https://github.com/reddraggone9/background_downloader
-      ref: f181c21d02d29773e984603d860edfbf65fb9e5c
+      ref: 4f9d685a8e1dcd3979c8829f4c735161c11eacdd
   sentry_flutter: ^9.30.0
   auto_updater:
     git:

@@ -37,6 +37,7 @@ import '../../widgets/optimized_media_image.dart';
 import '../base_media_list_detail_screen.dart';
 import '../focusable_detail_screen_mixin.dart';
 import '../../utils/error_message_utils.dart';
+import '../../vex/metered_network.dart'; // Vex fork
 
 /// Detail screen for a music album: square cover header, Play/Shuffle/
 /// Instant Mix action row, and the track list rendered as grouped
@@ -193,7 +194,7 @@ class _AlbumDetailScreenState extends BaseMediaListDetailScreen<AlbumDetailScree
       if (!mounted) return;
       showSuccessSnackBar(context, count > 1 ? t.downloads.tracksQueued(count: count) : t.downloads.downloadQueued);
     } on CellularDownloadBlockedException {
-      if (mounted) showErrorSnackBar(context, t.settings.cellularDownloadBlocked);
+      if (mounted) showErrorSnackBar(context, VexMeteredNetwork.blockedMessage);
     } catch (e) {
       appLogger.e('Failed to queue album download', error: e);
       if (mounted) showErrorSnackBar(context, t.messages.errorLoading(error: localizedErrorReason(e)));

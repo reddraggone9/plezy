@@ -48,6 +48,7 @@ import 'package:provider/provider.dart';
 
 import '../../test_helpers/io_fakes.dart';
 import '../../test_helpers/prefs.dart';
+import 'package:plezy/vex/metered_network.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -383,11 +384,11 @@ void main() {
     );
     addTearDown(() => harness.dispose(tester));
 
-    await tester.tap(find.text(t.settings.downloadOnWifiOnly));
+    await tester.tap(find.text(VexMeteredNetwork.settingTitle));
     await _pumpUi(tester);
     expect(SettingsService.instance.read(SettingsService.downloadOnWifiOnly), isTrue);
 
-    await tester.tap(find.text(t.settings.downloadOnWifiOnly));
+    await tester.tap(find.text(VexMeteredNetwork.settingTitle));
     await _pumpUi(tester);
 
     expect(requirements, [RequireWiFi.forAllTasks, RequireWiFi.forNoTasks]);

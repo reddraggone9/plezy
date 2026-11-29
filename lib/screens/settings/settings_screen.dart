@@ -66,6 +66,7 @@ import 'supporter_settings_tile.dart';
 import 'tracker_service_info.dart';
 import '../../widgets/loading_indicator_box.dart';
 import '../../vex/vex_playback.dart';
+import '../../vex/metered_network.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
@@ -445,8 +446,8 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
           focusNode: _focusTracker.get(_kDownloadOnWifiOnly),
           pref: settings.SettingsService.downloadOnWifiOnly,
           icon: Symbols.wifi_rounded,
-          title: t.settings.downloadOnWifiOnly,
-          subtitle: t.settings.downloadOnWifiOnlyDescription,
+          title: VexMeteredNetwork.settingTitle, // Vex fork: blocks metered Wi-Fi too
+          subtitle: VexMeteredNetwork.settingSubtitle,
         ),
         // Vex fork setting; English only to keep the fork off upstream's i18n files.
         if (VexDeviceLimits.current != null)

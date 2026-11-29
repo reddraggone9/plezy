@@ -105,8 +105,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: f181c21d02d29773e984603d860edfbf65fb9e5c
-      resolved-ref: f181c21d02d29773e984603d860edfbf65fb9e5c
+      ref: "4f9d685a8e1dcd3979c8829f4c735161c11eacdd"
+      resolved-ref: "4f9d685a8e1dcd3979c8829f4c735161c11eacdd"
       url: "https://github.com/reddraggone9/background_downloader"
     source: git
     version: "9.6.2"

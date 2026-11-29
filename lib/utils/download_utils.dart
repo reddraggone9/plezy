@@ -23,6 +23,7 @@ import 'download_version_utils.dart';
 import 'platform_detector.dart';
 import 'snackbar_helper.dart';
 import '../utils/error_message_utils.dart';
+import '../vex/metered_network.dart'; // Vex fork
 
 @visibleForTesting
 String? validateEpisodeCountInput(String text, {required bool allowZero}) {
@@ -237,7 +238,7 @@ Future<void> queueDownloadWithFeedback(
     showSuccessSnackBar(context, result.toSnackBarMessage());
   } on CellularDownloadBlockedException {
     if (context.mounted) {
-      showErrorSnackBar(context, t.settings.cellularDownloadBlocked);
+      showErrorSnackBar(context, VexMeteredNetwork.blockedMessage);
     }
   } catch (e) {
     appLogger.e('Failed to queue download', error: e);
@@ -344,7 +345,7 @@ Future<void> fetchAndQueueListDownload(
     showSuccessSnackBar(context, result.toSnackBarMessage());
   } on CellularDownloadBlockedException {
     if (context.mounted) {
-      showErrorSnackBar(context, t.settings.cellularDownloadBlocked);
+      showErrorSnackBar(context, VexMeteredNetwork.blockedMessage);
     }
   } catch (e) {
     appLogger.e('Failed to queue $targetType download', error: e);

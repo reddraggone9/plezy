@@ -42,6 +42,7 @@ import '../utils/error_message_utils.dart';
 import '../utils/storage_failure.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import '../vex/transcode_check.dart'; // Vex fork
+import '../vex/metered_network.dart'; // Vex fork
 
 part '../vex/download_subtitle_refresh.dart'; // Vex fork
 part '../vex/download_settle.dart'; // Vex fork
@@ -286,7 +287,8 @@ class DownloadManagerService {
   static Future<bool> shouldBlockDownloadOnCellularWith(List<ConnectivityResult> connectivity) async {
     // The link decides first: an empty or unknown snapshot is not
     // cellular-only, so the preference is only consulted when it can matter.
-    if (!connectivity.isCellularOnly) return false;
+    // Vex fork: "Don't download on metered networks" also holds a metered Wi-Fi.
+    if (!connectivity.isCellularOnly && !await VexMeteredNetwork.isMetered(connectivity)) return false;
     final settings = await SettingsService.getInstance();
     return settings.read(SettingsService.downloadOnWifiOnly);
   }

@@ -1,6 +1,7 @@
 package com.edde746.plezy.vex
 
 import android.content.Context
+import android.net.ConnectivityManager
 import android.util.Log
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -90,9 +91,9 @@ internal object RefillBridge {
     channel.setMethodCallHandler { call, result ->
       when (call.method) {
         "schedule" -> {
-          // WorkManager cannot express Wi-Fi-only without wrongly excluding
-          // metered Wi-Fi. Use CONNECTED; upstream's Dart gate and the native
-          // downloader's requiresWiFi enforce the *existing* setting.
+          // CONNECTED, not UNMETERED: "Don't download on metered networks" can be
+          // off. When it's on, the Dart gate (VexMeteredNetwork) skips the pass
+          // and each native task's requiresWiFi waits for NOT_METERED.
           WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(
             WORK_NAME,
             ExistingPeriodicWorkPolicy.KEEP,
@@ -106,6 +107,11 @@ internal object RefillBridge {
           else pending.invokeOnCompletion { android.os.Handler(android.os.Looper.getMainLooper()).post { result.success(null) } }
         }
         "finish" -> { headless?.complete(call.arguments == true); result.success(null) }
+        // lib/vex/metered_network.dart: a phone hotspot is Wi-Fi but metered.
+        "isActiveNetworkMetered" -> result.success(
+          (context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
+            .isActiveNetworkMetered
+        )
         else -> result.notImplemented()
       }
     }

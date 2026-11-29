@@ -18,4 +18,7 @@ New in 2.26.0-vex.4:
 - A transcode the server ended early is no longer saved as a finished download: its length is checked against the episode or movie, and it downloads again.
 - A "Downloading…" notification no longer stays behind when nothing is downloading.
 
+New in 2.26.0-vex.6:
+- "Download on Wi-Fi only" is now "Don't download on metered networks" (Settings → Downloads). With it on, downloads also wait when the Wi-Fi is metered, such as a phone hotspot, not just on mobile data. This covers manual and transcoded downloads, Keep Synced and the background refill. If you had the old setting on, it stays on.
+
 Install `plezy-vex-*-arm64-v8a.apk` (Fire HD 10, most phones) or via Obtainium. Installs alongside stock Plezy.

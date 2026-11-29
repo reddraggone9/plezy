@@ -13,9 +13,9 @@ import java.util.concurrent.TimeUnit
 @Config(manifest = Config.NONE)
 class RefillScheduleTest {
   @Test
-  fun permitsMeteredWifiAndLeavesWifiPolicyToUpstreamsDownloader() {
+  fun runsOnAnyNetworkAndLeavesTheMeteredSettingToTheGateAndDownloader() {
     val spec = RefillBridge.request().workSpec
-    // UNMETERED would silently change the user's Wi-Fi-only setting.
+    // UNMETERED would ignore "Don't download on metered networks" being off.
     assertEquals(NetworkType.CONNECTED, spec.constraints.requiredNetworkType)
     assertTrue(spec.constraints.requiresBatteryNotLow())
     assertEquals(TimeUnit.HOURS.toMillis(6), spec.intervalDuration)
