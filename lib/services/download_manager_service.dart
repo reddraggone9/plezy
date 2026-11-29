@@ -44,6 +44,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import '../vex/transcode_check.dart'; // Vex fork
 
 part '../vex/download_subtitle_refresh.dart'; // Vex fork
+part '../vex/download_settle.dart'; // Vex fork
 
 typedef MediaClientResolver = MediaServerClient? Function(ServerId serverId, {String? clientScopeId});
 typedef _NativeTaskForId = Future<Task?> Function(String taskId);
@@ -2560,9 +2561,11 @@ class DownloadManagerService {
   void _onTaskStatusChanged(TaskStatusUpdate update) {
     if (_disposed) return;
     unawaited(
-      _handleTaskStatusChanged(update).catchError((Object e, StackTrace st) {
-        appLogger.e('Error handling download status for ${update.task.metaData}', error: e, stackTrace: st);
-      }),
+      _vexTrackStatus(
+        _handleTaskStatusChanged(update).catchError((Object e, StackTrace st) {
+          appLogger.e('Error handling download status for ${update.task.metaData}', error: e, stackTrace: st);
+        }),
+      ), // Vex fork
     );
   }
 

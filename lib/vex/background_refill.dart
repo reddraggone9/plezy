@@ -166,7 +166,9 @@ abstract final class VexBackgroundRefill {
     } catch (error, stack) {
       appLogger.w('Vex background refill failed', error: error, stackTrace: stack);
     } finally {
-      await manager?.waitForQueueHandoff();
+      // Completions replayed from the previous engine are recorded only once:
+      // finish them (and the queue drains they start) before closing anything.
+      await manager?.vexSettle();
       downloads?.dispose();
       manager?.dispose();
       binder?.dispose();
