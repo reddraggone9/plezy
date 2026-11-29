@@ -153,8 +153,9 @@ mixin _JellyfinImageDownloadMethods on _JellyfinClientInternals {
 
   /// Vex fork: the progressive MP4 transcode URL for [itemId] when the device
   /// cannot hardware-decode the selected source, or null to keep the original.
-  /// Decided with no bitrate cap (the original is kept whenever it plays), then
-  /// re-negotiated at [vexDownloadBitrate] for the file actually downloaded.
+  /// Decided with no bitrate cap and no display cap (the original is kept
+  /// whenever the hardware plays it), then re-negotiated, display-sized, at
+  /// [vexDownloadBitrateFor] the source for the file actually downloaded.
   Future<String?> _vexDeviceCompatibleDownloadUrl(String itemId, String? sourceId) async {
     if (!VexPrefs.downloadAutoCompatibleEnabled) return null;
     try {
@@ -166,6 +167,7 @@ mixin _JellyfinImageDownloadMethods on _JellyfinClientInternals {
           mediaSourceId: sourceId,
           maxStreamingBitrate: vexUnlimitedBitrate,
           vexTranscodingProfile: vexDownloadTranscodingProfile(),
+          vexCodecProfiles: vexDownloadDecisionCodecProfiles(),
         ),
       );
       if (decision == null || decision['SupportsDirectPlay'] == true) return null;
@@ -173,7 +175,7 @@ mixin _JellyfinImageDownloadMethods on _JellyfinClientInternals {
         await getPlaybackInfo(
           itemId,
           mediaSourceId: sourceId,
-          maxStreamingBitrate: vexDownloadBitrate,
+          maxStreamingBitrate: vexDownloadBitrateFor(decision['Bitrate']),
           enableDirectPlay: false,
           enableDirectStream: false,
           vexTranscodingProfile: vexDownloadTranscodingProfile(),

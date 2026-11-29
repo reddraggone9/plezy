@@ -42,6 +42,28 @@ abstract final class VexPrefs {
 /// Bitrate cap for a device-compatible download transcode (1080p H.264/HEVC).
 const vexDownloadBitrate = 8000000;
 
+/// `MaxStreamingBitrate` for a device-compatible download of a source whose
+/// container bitrate is [sourceBitrate]: never above the source's own, so the
+/// transcode is never bigger than the original (an efficient 4K AV1 upload
+/// otherwise became an 8 Mbps 1080p file two to three times its size). The
+/// encoder's rate control overshoots a little, hence the 10% margin.
+int vexDownloadBitrateFor(Object? sourceBitrate) {
+  if (sourceBitrate is! num || sourceBitrate <= 0) return vexDownloadBitrate;
+  final capped = (sourceBitrate * 0.9).floor();
+  return capped < vexDownloadBitrate ? capped : vexDownloadBitrate;
+}
+
+/// `CodecProfiles` that decide whether a download keeps the original: what
+/// the hardware decodes, without the display cap. A file only larger than the
+/// screen still plays (the player scales it), and keeping it avoids a
+/// transcode that is bigger than the original. Codec, frame rate, bit depth
+/// and an SDR panel still send the download to the server's transcode.
+List<Map<String, Object?>> vexDownloadDecisionCodecProfiles([VexDeviceLimits? limits]) {
+  limits ??= VexDeviceLimits.current;
+  if (limits == null) return const [];
+  return buildVexJellyfinCodecProfiles(limits, capToDisplay: false);
+}
+
 /// Progressive MP4 transcode used for device-compatible downloads: a single
 /// file the downloader can fetch, H.264 first because every Android device
 /// plays it; HEVC only when the hardware decodes it.
@@ -187,13 +209,13 @@ List<Map<String, Object?>> vexJellyfinCodecProfiles([VexDeviceLimits? limits]) {
 }
 
 @visibleForTesting
-List<Map<String, Object?>> buildVexJellyfinCodecProfiles(VexDeviceLimits limits) {
+List<Map<String, Object?>> buildVexJellyfinCodecProfiles(VexDeviceLimits limits, {bool capToDisplay = true}) {
   final profiles = <Map<String, Object?>>[];
   final sdrOnly = limits.displayHdr.isEmpty;
   for (final MapEntry(key: codec, value: hw) in limits.codecs.entries) {
     var width = hw.maxWidth;
     var height = hw.maxHeight;
-    if (limits.hasDisplay) {
+    if (capToDisplay && limits.hasDisplay) {
       if (limits.displayLong < width) width = limits.displayLong;
       if (limits.displayShort < height) height = limits.displayShort;
     }
@@ -213,7 +235,7 @@ List<Map<String, Object?>> buildVexJellyfinCodecProfiles(VexDeviceLimits limits)
       ],
     });
   }
-  if (limits.hasDisplay) {
+  if (capToDisplay && limits.hasDisplay) {
     profiles.add({
       'Type': 'Video',
       'Conditions': [

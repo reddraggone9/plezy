@@ -172,6 +172,7 @@ mixin _JellyfinClientInternals on MediaServerCacheMixin {
     bool audioProfile,
     bool burnSubtitles,
     Map<String, Object?>? vexTranscodingProfile,
+    List<Map<String, Object?>>? vexCodecProfiles,
   });
   String _withApiKey(String urlOrPath);
 

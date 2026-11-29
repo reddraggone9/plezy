@@ -908,6 +908,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
 
     /// Vex fork: replace the transcoding profiles (device-compatible downloads).
     Map<String, Object?>? vexTranscodingProfile,
+    List<Map<String, Object?>>? vexCodecProfiles, // Vex fork: download decision
   }) async {
     // The same negotiation fields go out stringified in the query string and
     // typed in the body.
@@ -943,7 +944,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
         'DeviceProfile': <String, Object?>{
           'Name': 'Plezy',
           'MaxStreamingBitrate': ?maxStreamingBitrate,
-          'CodecProfiles': audioProfile ? const <Map<String, Object?>>[] : vexJellyfinCodecProfiles(),
+          'CodecProfiles': audioProfile ? const <Map<String, Object?>>[] : vexCodecProfiles ?? vexJellyfinCodecProfiles(),
           // fMP4 segments instead of MPEG-TS (#2131): ts cannot carry AV1,
           // so a server with an AV1 hardware encoder could never pick it.
           // Every mpv backend already consumes fMP4 HLS — the Plex VOD
