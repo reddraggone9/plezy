@@ -139,10 +139,10 @@ void main() {
       expect(notified, 1);
     });
 
-    test('a Jellyfin account with the remember flag off gets it turned on, once, with its other fields kept', () async {
-      // The flag gates whether the server keeps the stream indexes Plezy
-      // reports at all. Jellyfin replaces the whole UserConfiguration on write,
-      // so the sibling flag and the fields Plezy does not model must survive.
+    test('a Jellyfin account remember flag is read, never written', () async {
+      // Plezy Vex: the flag is the user's own Jellyfin setting. Turning it on
+      // brings back every pick remembered under it, which then overrides the
+      // account's default subtitle mode, so a manual pick must not flip it.
       final fixture = await _Fixture.local();
       addTearDown(fixture.dispose);
       await fixture.controller.ensureActiveLoaded();
@@ -154,7 +154,7 @@ void main() {
         borrowed,
         configuration: {
           'AudioLanguagePreference': 'deu',
-          'RememberAudioSelections': false,
+          'RememberAudioSelections': true,
           'RememberSubtitleSelections': false,
           'OrderedViews': ['movies', 'shows'],
         },
@@ -166,28 +166,15 @@ void main() {
         await fixture.controller.ensureRemembersTrackSelections(ref, AccountPreferenceKey.rememberAudioSelections),
         isTrue,
       );
-      expect(posts.map((post) => post.url.path), ['/Users/user-1/Configuration']);
-      expect(jsonDecode(posts.single.body), {
-        'AudioLanguagePreference': 'deu',
-        'RememberAudioSelections': true,
-        'RememberSubtitleSelections': false,
-        'OrderedViews': ['movies', 'shows'],
-      });
-
-      // The next pick of the same type is answered from the cache.
-      expect(
-        await fixture.controller.ensureRemembersTrackSelections(ref, AccountPreferenceKey.rememberAudioSelections),
-        isTrue,
-      );
-      expect(posts, hasLength(1));
-
-      // The sibling flag is its own switch.
       expect(
         await fixture.controller.ensureRemembersTrackSelections(ref, AccountPreferenceKey.rememberSubtitleSelections),
-        isTrue,
+        isFalse,
       );
-      expect(posts, hasLength(2));
-      expect(jsonDecode(posts.last.body), containsPair('RememberSubtitleSelections', true));
+      expect(
+        await fixture.controller.ensureRemembersTrackSelections(ref, AccountPreferenceKey.rememberSubtitleSelections),
+        isFalse,
+      );
+      expect(posts, isEmpty);
     });
 
     test('an Emby account cannot be asked to remember picks and is not written', () async {

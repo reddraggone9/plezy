@@ -30,10 +30,11 @@ typedef TrackPreferencePersister =
 /// already carry for [trackType] (`'audio'` or `'subtitle'`), and reports
 /// whether it will. MediaBrowser only: Jellyfin turns a reported index into the
 /// next play's default only while the account's `RememberAudioSelections` /
-/// `RememberSubtitleSelections` flag is on, so this turns the flag on when the
-/// user opted in locally. False when the backend cannot remember picks at all
+/// `RememberSubtitleSelections` flag is on, so this reports that flag. Plezy
+/// Vex reads it and never turns it on: it is the user's Jellyfin setting.
+/// False when the backend cannot remember picks at all
 /// ([MediaBrowserDialect.persistsTrackSelectionsViaAccountFlags]) or the
-/// account refused the change.
+/// flag is off.
 typedef TrackSelectionMemoryEnabler = Future<bool> Function(String trackType);
 
 /// Manages track (audio + subtitle) lifecycle: automatic track selection,

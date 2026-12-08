@@ -461,7 +461,7 @@ TrackPreferencePersister _plexTrackPersister(PlexClient client) {
 
 /// Builds a [TrackSelectionMemoryEnabler] for the MediaBrowser account
 /// [client] plays as. The pick itself reaches the server in the progress
-/// reports; this turns on the account flag the server needs to keep it
+/// reports; this reports the account flag the server needs to keep it
 /// ([AccountPreferencesController.ensureRemembersTrackSelections]).
 TrackSelectionMemoryEnabler _mediaBrowserTrackMemoryEnabler(
   JellyfinClient client,
