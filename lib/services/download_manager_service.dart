@@ -46,6 +46,7 @@ import '../vex/metered_network.dart'; // Vex fork
 
 part '../vex/download_subtitle_refresh.dart'; // Vex fork
 part '../vex/download_settle.dart'; // Vex fork
+part '../vex/subtitle_retry.dart'; // Vex fork
 
 typedef MediaClientResolver = MediaServerClient? Function(ServerId serverId, {String? clientScopeId});
 typedef _NativeTaskForId = Future<Task?> Function(String taskId);
@@ -3436,6 +3437,7 @@ class DownloadManagerService {
         } catch (e, st) {
           allSettled = false;
           appLogger.w('Failed to download subtitle ${subtitle.id} for $globalKey', error: e, stackTrace: st);
+          if (_vexRetrySubtitlesLater(e)) return false; // Vex fork
         }
       }
     }

@@ -75,6 +75,7 @@ extension VexDownloadSubtitleRefresh on DownloadManagerService {
     );
     if (info == null) return false;
 
+    await _supplementaryRepairFuture; // may be writing the same files
     final serverId = ServerId(row.serverId);
     final directory = Directory(
       isSaf
@@ -112,11 +113,16 @@ extension VexDownloadSubtitleRefresh on DownloadManagerService {
       partPaths: _partPathsOf(row),
     )).subtitles;
     // Old numbering is wrong once anything new arrived; keep it only if nothing did.
-    if (!settled && stored.isNotEmpty && (await _vexSidecarFiles(directory)).isEmpty) {
-      await directory.create(recursive: true);
-      for (final file in await backup.list().toList()) {
-        if (file is File) await file.rename(path.join(directory.path, path.basename(file.path)));
+    if (!settled && (await _vexSidecarFiles(directory)).isEmpty) {
+      if (stored.isNotEmpty) {
+        await directory.create(recursive: true);
+        for (final file in await backup.list().toList()) {
+          if (file is File) await file.rename(path.join(directory.path, path.basename(file.path)));
+        }
       }
+    } else if (!settled) {
+      // The next pass only looks for external subtitles, not for these.
+      await _vexKeepSubtitlesPending(row.globalKey);
     }
     if (await backup.exists()) await backup.delete(recursive: true);
     appLogger.i('Vex subtitle refresh: ${row.globalKey} ${settled ? 'updated' : 'partly updated'}');

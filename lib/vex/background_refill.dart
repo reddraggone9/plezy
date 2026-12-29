@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../connection/connection_registry.dart';
 import '../database/app_database.dart';
+import '../database/download_operations.dart';
 import '../profiles/active_profile_binder.dart';
 import '../profiles/active_profile_provider.dart';
 import '../profiles/plex_home_service.dart';
@@ -120,12 +121,12 @@ abstract final class VexBackgroundRefill {
       await active.initialize();
       // Don't connect servers (or refresh credentials) when there is no work.
       final profileId = active.activeId;
-      final hasRules =
-          profileId != null && (await database.getSyncRules(profileId: profileId)).any((r) => r.enabled);
+      final hasRules = profileId != null && (await database.getSyncRules(profileId: profileId)).any((r) => r.enabled);
       final subtitlesDue =
           VexDownloadSubtitleRefresh.due(settings) &&
           (await (database.select(database.downloadedMedia)..limit(1)).get()).isNotEmpty;
-      if (profileId == null || (!hasRules && !subtitlesDue)) {
+      final subtitlesPending = (await database.getPendingSupplementaryQueueItems()).any((r) => r.downloadSubtitles);
+      if (profileId == null || (!hasRules && !subtitlesDue && !subtitlesPending)) {
         success = true;
         return;
       }
@@ -169,6 +170,7 @@ abstract final class VexBackgroundRefill {
       // Completions replayed from the previous engine are recorded only once:
       // finish them (and the queue drains they start) before closing anything.
       await manager?.vexSettle();
+      if (success) await manager?.vexRepairSubtitlesHeadless();
       downloads?.dispose();
       manager?.dispose();
       binder?.dispose();
