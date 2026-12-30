@@ -142,6 +142,7 @@ class _AlbumDetailScreenState extends BaseMediaListDetailScreen<AlbumDetailScree
       builder: (context, state) => MediaContextMenu(
         key: _contextMenuKey,
         item: widget.album,
+        isOffline: widget.isOffline,
         child: Builder(
           builder: (buttonContext) => Container(
             decoration: FocusTheme.focusBackgroundDecoration(

@@ -105,6 +105,7 @@ import '../widgets/tv_spotlight_background.dart';
 import '../providers/account_preferences_controller.dart';
 import '../services/playback_track_preview.dart';
 import '../utils/error_message_utils.dart';
+import '../vex/download_marks.dart'; // Vex fork
 import '../vex/metered_network.dart'; // Vex fork
 
 part 'media_detail/action_buttons.dart';
@@ -609,7 +610,10 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   }
 
   /// Session-fresh view of [item]: server snapshot + newest watch-state patch.
-  MediaItem _fresh(MediaItem item) => context.readFreshWatchState(item);
+  MediaItem _fresh(MediaItem item) {
+    final fresh = context.readFreshWatchState(item);
+    return widget.isOffline ? VexDownloadMarks.state(context.read<DownloadProvider>(), fresh) : fresh;
+  }
 
   List<MediaItem> _freshAll(List<MediaItem> items) => context.readFreshWatchStateAll(items);
 

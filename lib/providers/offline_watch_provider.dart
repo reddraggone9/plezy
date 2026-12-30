@@ -113,7 +113,7 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
   /// Mark an item as watched while offline.
   ///
   /// This queues the action for sync when online and emits a [WatchStateEvent].
-  Future<void> markAsWatched({required ServerId serverId, required String itemId}) async {
+  Future<void> markAsWatched({required ServerId serverId, required String itemId, bool autoDelete = true}) async {
     final queued = await _syncService.queueMarkWatched(serverId: serverId, itemId: itemId);
     _emitWatchStateChange(
       serverId: serverId,
@@ -124,8 +124,11 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
       patchId: WatchPatchId.offlineAction(profileId: queued.profileId, rowId: queued.rowId, revision: queued.revision),
     );
     safeNotifyListeners();
-    unawaited(_autoDeleteIfWatched(serverId, itemId));
+    if (autoDelete) unawaited(_autoDeleteIfWatched(serverId, itemId));
   }
+
+  /// See [OfflineWatchSyncService.sendQueuedMarks].
+  bool sendQueuedMarks(ServerId serverId) => _syncService.sendQueuedMarks(serverId);
 
   /// Auto-delete a download if the auto-remove setting is enabled.
   Future<void> _autoDeleteIfWatched(ServerId serverId, String itemId) async {

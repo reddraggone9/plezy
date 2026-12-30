@@ -17,6 +17,7 @@ import '../utils/active_client_scope.dart';
 import '../utils/global_key_utils.dart';
 import 'offline_mode_source.dart';
 import '../utils/watch_state_notifier.dart';
+import '../vex/download_marks.dart';
 import 'multi_server_manager.dart';
 import 'plex_client.dart';
 import 'settings_service.dart';
@@ -53,6 +54,12 @@ class OfflineWatchSyncService extends ChangeNotifier with DisposableChangeNotifi
   bool _isSyncing = false;
   // The bidirectional pass in flight, completed when it settles.
   Completer<void>? _bidirectionalSync;
+  // The run [sendQueuedMarks] started, and whether marks were queued while
+  // another run was already past reading the queue.
+  Future<void>? _queuedMarksRun;
+  bool _sendMarksAgain = false;
+  // See [VexDownloadMarks.perEpisodeSince].
+  int _perEpisodeMarksSince = 0;
   // Set for good by [stopBackgroundSync].
   bool _backgroundSyncStopped = false;
   // Profile generation the running bidirectional sync started under, and
@@ -180,6 +187,7 @@ class OfflineWatchSyncService extends ChangeNotifier with DisposableChangeNotifi
     _activeProfileId = profileId;
     _availableProfileCount = availableProfileCount;
     if (profileId != null && profileId.isNotEmpty) {
+      unawaited(VexDownloadMarks.perEpisodeSince());
       unawaited(_adoptLegacyWatchActionsForProfile(profileId, availableProfileCount: availableProfileCount));
     }
   }
@@ -258,6 +266,10 @@ class OfflineWatchSyncService extends ChangeNotifier with DisposableChangeNotifi
     final profileGeneration = _profileGeneration;
     _bidirectionalSyncGeneration = profileGeneration;
     try {
+      // The pull below must not read items whose marks are still being sent.
+      while (_isSyncing && _queuedMarksRun != null) {
+        await _queuedMarksRun;
+      }
       // Always push local changes to server (never throttle outbound sync)
       await syncPendingItems();
       if (_backgroundSyncStopped) return;
@@ -295,6 +307,7 @@ class OfflineWatchSyncService extends ChangeNotifier with DisposableChangeNotifi
   Future<void> stopBackgroundSync() async {
     _backgroundSyncStopped = true;
     await _bidirectionalSync?.future;
+    await _queuedMarksRun;
   }
 
   /// Called when app becomes active - syncs for cross-device updates.
@@ -473,6 +486,20 @@ class OfflineWatchSyncService extends ChangeNotifier with DisposableChangeNotifi
         : _database.getPendingSyncCount(profileId: profileId, maxSyncAttempts: maxSyncAttempts);
   }
 
+  /// Send what was just queued now, instead of at the next app start or resume.
+  /// Returns false, leaving it queued, when [serverId] is unreachable.
+  bool sendQueuedMarks(ServerId serverId) {
+    if (isDisposed || _backgroundSyncStopped || !_serverManager.isClientOnline(serverId)) return false;
+    if (_isSyncing) {
+      _sendMarksAgain = true;
+    } else {
+      _queuedMarksRun = syncPendingItems().catchError((Object e, StackTrace st) {
+        appLogger.w('Sending queued marks failed', error: e, stackTrace: st);
+      });
+    }
+    return true;
+  }
+
   /// Sync all pending items to their respective servers.
   ///
   /// Called automatically when connectivity is restored, or manually.
@@ -496,6 +523,8 @@ class OfflineWatchSyncService extends ChangeNotifier with DisposableChangeNotifi
         appLogger.d('No active profile — deferring pending watch sync');
         return;
       }
+      _perEpisodeMarksSince = await VexDownloadMarks.perEpisodeSince();
+      await VexDownloadMarks.narrowOldMarks(_database, profileId, _perEpisodeMarksSince);
       final pendingActions = await _database.getPendingWatchActions(profileId: profileId);
 
       if (pendingActions.isEmpty) {
@@ -556,6 +585,12 @@ class OfflineWatchSyncService extends ChangeNotifier with DisposableChangeNotifi
     } finally {
       _isSyncing = false;
       safeNotifyListeners();
+      if (_sendMarksAgain) {
+        _sendMarksAgain = false;
+        for (final serverId in _serverManager.onlineClients.keys) {
+          if (sendQueuedMarks(ServerId(serverId))) break;
+        }
+      }
     }
   }
 
@@ -694,17 +729,31 @@ class OfflineWatchSyncService extends ChangeNotifier with DisposableChangeNotifi
       serverId: action.serverId,
     );
 
+    if (await VexDownloadMarks.mustDrop(_database, action, item, _perEpisodeMarksSince)) {
+      appLogger.i('Dropping old mark on ${action.globalKey}: nothing of it is downloaded any more');
+      return (
+        item: item,
+        clientScopeId: clientScopeId,
+        profileId: action.profileId,
+        rowId: action.id,
+        revision: action.updatedAt,
+        persisted: true,
+      );
+    }
+
     var persisted = false;
     switch (action.actionType) {
       case 'watched':
         await client.markWatched(item);
         persisted = true;
+        await VexDownloadMarks.cacheSentMark(client, action.ratingKey, isWatched: true);
         await TrackerCoordinator.instance.markWatched(item, client);
         break;
 
       case 'unwatched':
         await client.markUnwatched(item);
         persisted = true;
+        await VexDownloadMarks.cacheSentMark(client, action.ratingKey, isWatched: false);
         await TrackerCoordinator.instance.markUnwatched(item, client);
         break;
 

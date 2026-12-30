@@ -21,4 +21,7 @@ New in 2.26.0-vex.4:
 New in 2.26.0-vex.6:
 - "Download on Wi-Fi only" is now "Don't download on metered networks" (Settings → Downloads). With it on, downloads also wait when the Wi-Fi is metered, such as a phone hotspot, not just on mobile data. This covers manual and transcoded downloads, Keep Synced and the background refill. If you had the old setting on, it stays on.
 
+New in 2.26.0-vex.9:
+- Marking a show, season or collection folder watched or unwatched in Downloads changes only the downloaded episodes, not every episode on the server, and is sent right away when the server is reachable.
+
 Install `plezy-vex-*-arm64-v8a.apk` (Fire HD 10, most phones) or via Obtainium. Installs alongside stock Plezy.

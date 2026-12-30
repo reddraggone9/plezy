@@ -10,6 +10,7 @@ import '../providers/offline_mode_provider.dart';
 import '../providers/offline_watch_provider.dart';
 import '../utils/provider_extensions.dart';
 import '../utils/watch_state_notifier.dart';
+import '../vex/download_marks.dart';
 import 'trackers/tracker_coordinator.dart';
 
 enum WatchMarkOutcome {
@@ -34,13 +35,16 @@ class WatchActions {
 
   /// Marks [item] watched/unwatched. [offline] overrides the
   /// [OfflineModeProvider] read for callers that already know (e.g. screens
-  /// rendering downloaded content).
+  /// rendering downloaded content). [downloads] is set by surfaces showing
+  /// downloaded content: a container's mark covers only what is downloaded.
   static Future<WatchMarkOutcome> setWatched(
     BuildContext context,
     MediaItem item, {
     required bool watched,
     bool? offline,
+    bool downloads = false,
   }) async {
+    if (downloads) return VexDownloadMarks.mark(context, item, watched: watched);
     final isOffline = offline ?? context.read<OfflineModeProvider>().isOffline;
     final serverId = item.serverId;
 

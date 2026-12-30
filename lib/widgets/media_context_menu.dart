@@ -62,6 +62,7 @@ import 'watchlist_source_chooser.dart';
 import '../widgets/rating_bottom_sheet.dart';
 import '../i18n/strings.g.dart';
 import '../utils/error_message_utils.dart';
+import '../vex/download_marks.dart'; // Vex fork
 
 class _MenuAction {
   final String value;
@@ -297,8 +298,15 @@ class MediaContextMenuState extends State<MediaContextMenu> {
   /// Returns `null` for playlists.
   MediaItem? get _mediaItem {
     final item = widget.item;
-    return item is MediaItem ? context.readFreshWatchState(item) : null;
+    if (item is! MediaItem) return null;
+    final fresh = context.readFreshWatchState(item);
+    return _showsDownloads ? VexDownloadMarks.state(context.read<DownloadProvider>(), fresh) : fresh;
   }
+
+  /// Whether this menu belongs to downloaded content: a card on the downloads
+  /// screen, or anything on a downloaded title's page.
+  bool get _showsDownloads =>
+      widget.isOffline || (context.findAncestorWidgetOfExactType<MediaDetailScreen>()?.isOffline ?? false);
 
   /// The widget's [item] cast as a [MediaPlaylist]. Returns `null` for media items.
   MediaPlaylist? get _playlist => widget.item is MediaPlaylist ? widget.item as MediaPlaylist : null;
@@ -1005,14 +1013,20 @@ class MediaContextMenuState extends State<MediaContextMenu> {
     final isOffline = context.read<OfflineModeProvider>().isOffline;
     if (isOffline && item.serverId != null) {
       // Queue for later sync — the offline provider emits the WatchStateEvent.
-      await WatchActions.setWatched(context, item, watched: watched, offline: true);
+      await WatchActions.setWatched(context, item, watched: watched, offline: true, downloads: _showsDownloads);
       if (context.mounted) {
         showAppSnackBar(context, watched ? t.messages.markedAsWatchedOffline : t.messages.markedAsUnwatchedOffline);
         _notifyRefresh(item);
       }
     } else {
       await _executeAction(context, () async {
-        final outcome = await WatchActions.setWatched(context, item, watched: watched, offline: false);
+        final outcome = await WatchActions.setWatched(
+          context,
+          item,
+          watched: watched,
+          offline: false,
+          downloads: _showsDownloads,
+        );
         // Nothing was marked: the item names no server, or its server has no
         // client. Report that rather than a success.
         if (outcome == WatchMarkOutcome.skipped) throw const _ItemServerUnavailable();

@@ -27,7 +27,7 @@ Future<void> setDownloadsFolderWatched(BuildContext context, MediaItem folder, {
     var reachedServer = true;
     for (final title in titles) {
       if (!context.mounted) return;
-      final outcome = await WatchActions.setWatched(context, title, watched: watched, offline: offline);
+      final outcome = await WatchActions.setWatched(context, title, watched: watched, downloads: true);
       if (outcome == WatchMarkOutcome.skipped) reachedServer = false;
     }
     if (!context.mounted) return;

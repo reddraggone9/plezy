@@ -509,7 +509,13 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
     if (!_canUseDetail) return;
     try {
       final isWatched = metadata.isWatched;
-      final outcome = await WatchActions.setWatched(context, metadata, watched: !isWatched, offline: widget.isOffline);
+      final outcome = await WatchActions.setWatched(
+        context,
+        metadata,
+        watched: !isWatched,
+        offline: widget.isOffline,
+        downloads: widget.isOffline,
+      );
       if (!mounted || !_canUseDetail) return;
       switch (outcome) {
         case WatchMarkOutcome.queuedOffline:
